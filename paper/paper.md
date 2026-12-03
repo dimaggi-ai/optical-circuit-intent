@@ -23,11 +23,12 @@ boundary is quiet, and the cheap option's wait grows 144× — from 300 s to
 network operation. The finding is scoped honestly: a MEMS optical circuit
 switch reconfigures below the bottom of every band measured here, so this
 is a slow-reconfiguration result — ROADM provisioning, a metro turn-up, a
-hand patch — not an intra-campus OCS result. **(2)** The cheapest durable
+hand patch — not an intra-campus OCS result. **(2)** The cheapest remote-copy-capable
 checkpoint strategy changes twice inside the range of real plants: async
 replication wins at 100–200G, synchronous at 400G, staging through an
 object store from 800G up; writing locally is cheapest everywhere and
-durable nowhere. At 400G the strategy with the shortest checkpoint window
+has no remote-copy capability. These are strategy capabilities, not evidence
+of a completed recoverable copy or RPO compliance. At 400G the strategy with the shortest checkpoint window
 is *not* the cheapest — the difference is bandwidth stolen from the next
 collective, which no training curve will show. **(3)** Optical ports
 belong to trunks, and free ports on the wrong trunk are stranded: over 400

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which checkpoint strategy is cheapest, and where does the answer change?
 
-Reproduces the second figure the README quotes: the cheapest durable strategy
+Reproduces the second figure the README quotes: the cheapest remote-copy-capable strategy
 is not fixed, and it flips twice inside the range of stitch widths that plants
 actually have.
 """
@@ -49,8 +49,9 @@ def main() -> int:
             cells.append(f"{t.total_fraction * 100:>19.2f}{mark}{durable[:1]}")
         print((f"{int(gbps):>7}G " + " ".join(cells)).rstrip())
     print()
-    print("* cheapest strategy that survives losing the hall it wrote in.")
-    print("write-local is never marked: it does not survive, at any width.")
+    print("* cheapest remote-copy-capable strategy.")
+    print("write-local is never marked: it has no remote-copy capability.")
+    print("Capability does not establish a completed recoverable copy or RPO compliance.")
     print()
     transitions = [
         (a, b) for (a, sa), (b, sb) in zip(list(picks.items()), list(picks.items())[1:])
@@ -61,7 +62,7 @@ def main() -> int:
         print(f"  between {int(lo)}G and {int(hi)}G: "
               f"{picks[lo].value} -> {picks[hi].value}")
     print()
-    print("At 200G the durable answer is async replication, whose cost is entirely")
+    print("At 200G the remote-copy-capable winner is async replication, whose cost is entirely")
     print("invisible in a training curve: the job stops for exactly as long as a")
     print("local write, and pays the difference in stolen collective bandwidth.")
 
