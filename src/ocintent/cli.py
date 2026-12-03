@@ -241,15 +241,16 @@ def cmd_checkpoint(args: argparse.Namespace) -> int:
           f"{args.stitch_gbps:g}G stitch at a {args.stitch_share:g} share")
     print()
     print(f"  {'strategy':<24} {'stop s':>8} {'stop %':>8} {'contend %':>10} "
-          f"{'total %':>9}  durable")
+          f"{'total %':>9}  remote-copy capable")
     for strategy, t in table.items():
         print(f"  {strategy.value:<24} {t.stop_s:>8.2f} {t.stop_fraction * 100:>8.2f} "
               f"{t.contention_fraction * 100:>10.2f} {t.total_fraction * 100:>9.2f}  "
               f"{'yes' if t.survives_hall_loss else 'no'}")
     best = cheapest_durable(base, rhythm)
     print()
-    print(f"  cheapest durable: {best.strategy.value} "
+    print(f"  cheapest remote-copy-capable strategy: {best.strategy.value} "
           f"({best.total_fraction * 100:.2f}% of wall clock)")
+    print("  Capability does not establish a completed recoverable copy or RPO compliance.")
     return OK
 
 

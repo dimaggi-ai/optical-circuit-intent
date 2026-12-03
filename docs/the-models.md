@@ -121,12 +121,47 @@ the same accelerator-hours as everything else.
 
 Four strategies:
 
-| strategy | crosses stitch | on critical path | survives hall loss |
+| strategy | crosses stitch | on critical path | remote-copy capability |
 | --- | --- | --- | --- |
 | `WRITE_LOCAL` | no | yes | **no** |
 | `ASYNC_REPLICATE` | yes | no | yes |
 | `SYNC_REPLICATE` | yes | yes | yes |
 | `STAGE_THROUGH_OBJECT` | yes | yes | yes |
+
+Here “yes” describes modeled strategy capability, contingent on a completed
+copy in a failure domain that survives the loss. The public field remains
+`survives_hall_loss`; it is a strategy flag, not an observation of checkpoint
+availability. `WRITE_LOCAL` has no modeled remote copy. None of these values
+tracks failure time, checkpoint versions, remote acknowledgements or recovery
+point objective (RPO).
+
+A synthetic example exposes the distinction. From the repository root, run:
+
+```sh
+PYTHONPATH=src python - <<'PYTHON'
+from ocintent import CheckpointPlan, JobRhythm, Strategy
+from ocintent.checkpoint import tax
+
+plan = CheckpointPlan(Strategy.ASYNC_REPLICATE, 800e9, 800.0, 8.0)
+rhythm = JobRhythm(8, 1.0, 0.1, 500, 1.0, True, 1000, 1.0)
+period_s = rhythm.steps_per_checkpoint * rhythm.step_s + plan.stop_s
+result = tax(plan, rhythm)
+assert plan.local_write_s == 1.0
+assert plan.stitch_transfer_s == 800.0
+assert period_s == 501.0
+assert result.survives_hall_loss is True
+print(plan.stitch_transfer_s, period_s, result.survives_hall_loss)
+PYTHON
+```
+
+The output is `800.0 501.0 True`: the declared transfer takes longer than the
+modeled checkpoint period, yet the strategy flag remains true. This does not
+prove every hall loss loses all checkpoints: an older completed remote copy
+may exist. It also does not establish that any remote copy exists during
+startup, or that its age meets an RPO. The model has no transfer queue,
+coalescing or retention state from which to answer those questions. Supply
+actual completed-copy and failure-domain evidence before making a recovery
+decision; the cost ranking grants no execution authority.
 
 Two taxes. The **stop tax** is how long the job halts — visible in any training
 curve. The **contention tax** is bandwidth a background replication steals from

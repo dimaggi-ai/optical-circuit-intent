@@ -424,6 +424,25 @@ def a_plan(**over) -> CheckpointPlan:
 
 
 class TestCheckpoint:
+    def test_explain_distinguishes_capability_from_completed_copy(self):
+        for strategy in Strategy:
+            result = tax(a_plan(strategy=strategy), reference_rhythm())
+            text = result.explain()
+            label = "no remote-copy capability" if strategy is Strategy.WRITE_LOCAL else "remote-copy capable"
+            assert label in text
+            assert "completed copy availability and RPO are not modeled" in text
+            assert "survives hall loss" not in text
+            assert result.survives_hall_loss is strategy.survives_hall_loss
+
+    def test_checkpoint_cli_discloses_capability_without_recovery_guarantee(self, capsys):
+        from ocintent.cli import main
+        assert main(["checkpoint"]) == 0
+        text = capsys.readouterr().out
+        assert "remote-copy capable" in text
+        assert "cheapest remote-copy-capable strategy:" in text
+        assert "Capability does not establish a completed recoverable copy or RPO compliance." in text
+        assert "cheapest durable:" not in text
+
     def test_write_local_does_not_survive_losing_its_hall(self):
         assert not Strategy.WRITE_LOCAL.survives_hall_loss
 
