@@ -74,12 +74,12 @@ turn-up, a hand patch. That is the honest scope.
 
 Reproduce: `make experiments`, or `python experiments/retune_disagreement.py`.
 
-### 2. The cheapest durable checkpoint strategy changes twice inside the range of real plants
+### 2. The cheapest remote-copy-capable strategy changes twice inside the range of real plants
 
 The stop tax — how long the job is halted — is visible in any training curve.
 The contention tax — replication traffic stealing bandwidth from the next
 collective — is invisible unless someone measures it. Counting both, the
-cheapest strategy that survives losing a hall is not fixed:
+cheapest modeled strategy capable of keeping a copy outside the hall is not fixed:
 
 ```
   stitch           write-local       async-replicate        sync-replicate  stage-through-object
@@ -93,8 +93,17 @@ cheapest strategy that survives losing a hall is not fixed:
 ```
 
 Percent of wall clock lost to checkpointing; `*` marks the cheapest strategy
-that survives losing the hall it wrote in. `write-local` is never marked — it is
-cheapest everywhere and durable nowhere.
+with remote-copy capability. `write-local` is never marked: it is cheapest in
+this table but has no modeled copy outside its hall.
+
+The legacy `survives_hall_loss` flag describes the strategy, not the presence
+of a completed checkpoint at a particular failure time. A remote copy must
+actually complete and remain available in a surviving failure domain before
+it can support recovery. The model does not track startup exposure, checkpoint
+age or recovery point objective (RPO), transfer backlog, coalescing, retention
+or remote acknowledgements. `cheapest_durable` ranks modeled costs among those
+remote-copy-capable strategies; it does not verify recoverability. See the
+[checkpoint model limits](docs/the-models.md#checkpoint--what-durability-costs).
 
 At 400G the strategy with the **shortest checkpoint window** (async replicate,
 70 s) is not the cheapest (sync replicate). The difference is entirely in
