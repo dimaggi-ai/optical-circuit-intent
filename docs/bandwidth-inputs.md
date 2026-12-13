@@ -8,6 +8,10 @@ strings, nulls, negative numbers, nonfinite floats and integers outside
 the finite float range are invalid. The library raises `ValueError`.
 The CLI exits with code 2 and emits no plan.
 
+[S] The [same validation](../src/ocintent/intent.py) requires a positive,
+finite duration in seconds for `hold_s` whenever supplied. Requests and
+hold extensions require a duration. Fractional seconds are valid.
+
 [S] The [offline tests](../tests/test_bandwidth_inputs.py) exercise refusal,
 recovery and propagation of an accepted width into the reservation and
 verification steps. From the repository root run

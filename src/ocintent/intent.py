@@ -79,6 +79,13 @@ class Endpoint:
         return f"{self.hall_id}:{self.port}"
 
 
+def _finite_number(value: object) -> bool:
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:  # An integer too large for floating-point checks.
+        return False
+
+
 @dataclass(frozen=True)
 class Intent:
     """One statement of need against the circuit plane.
@@ -107,15 +114,12 @@ class Intent:
     def __post_init__(self) -> None:
         if not self.circuit_id:
             raise ValueError("every intent names a circuit")
-        bandwidth = self.min_bw_gbps
-        try:
-            valid = type(bandwidth) in (int, float) and math.isfinite(bandwidth)
-        except OverflowError:  # An integer too large for floating-point checks.
-            valid = False
-        if not valid or bandwidth < 0:
+        if not _finite_number(self.min_bw_gbps) or self.min_bw_gbps < 0:
             raise ValueError("min_bw_gbps must be a finite non-negative number")
-        if self.hold_s is not None and self.hold_s <= 0:
-            raise ValueError("hold_s must be positive when given")
+        if self.hold_s is not None and (
+            not _finite_number(self.hold_s) or self.hold_s <= 0
+        ):
+            raise ValueError("hold_s must be positive and finite when given")
 
         if self.verb in (Verb.REQUEST, Verb.FAILOVER_TO):
             if len(self.endpoints) != 2:
