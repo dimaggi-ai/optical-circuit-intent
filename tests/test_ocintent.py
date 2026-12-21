@@ -424,6 +424,25 @@ def a_plan(**over) -> CheckpointPlan:
 
 
 class TestCheckpoint:
+    def test_explain_distinguishes_capability_from_completed_copy(self):
+        for strategy in Strategy:
+            result = tax(a_plan(strategy=strategy), reference_rhythm())
+            text = result.explain()
+            label = "no remote-copy capability" if strategy is Strategy.WRITE_LOCAL else "remote-copy capable"
+            assert label in text
+            assert "completed copy availability and RPO are not modeled" in text
+            assert "survives hall loss" not in text
+            assert result.survives_hall_loss is strategy.survives_hall_loss
+
+    def test_checkpoint_cli_discloses_capability_without_recovery_guarantee(self, capsys):
+        from ocintent.cli import main
+        assert main(["checkpoint"]) == 0
+        text = capsys.readouterr().out
+        assert "remote-copy capable" in text
+        assert "cheapest remote-copy-capable strategy:" in text
+        assert "Capability does not establish a completed recoverable copy or RPO compliance." in text
+        assert "cheapest durable:" not in text
+
     def test_write_local_does_not_survive_losing_its_hall(self):
         assert not Strategy.WRITE_LOCAL.survives_hall_loss
 
@@ -485,6 +504,39 @@ class TestCheckpoint:
             for gbps in (200.0, 400.0, 800.0, 3200.0)
         }
         assert len(set(picks.values())) >= 2
+
+    def test_checkpoint_rankings_and_taxes_match_the_documented_widths(self):
+        rhythm = JobRhythm(16_384, 2.4, 0.31, 250, 120.0, False, 4_000, 45.0)
+        comparisons = {
+            width: compare_strategies(
+                CheckpointPlan(Strategy.WRITE_LOCAL, int(4.2e12), 60.0, width, 0.5),
+                rhythm,
+            )
+            for width in (100.0, 200.0, 400.0, 800.0, 1600.0, 3200.0)
+        }
+        for width in (100.0, 200.0, 400.0):
+            cheapest = min(
+                comparisons[width], key=lambda s: comparisons[width][s].total_fraction
+            )
+            assert cheapest is Strategy.WRITE_LOCAL
+        for width in (800.0, 1600.0, 3200.0):
+            cheapest = min(
+                comparisons[width], key=lambda s: comparisons[width][s].total_fraction
+            )
+            assert cheapest is Strategy.STAGE_THROUGH_OBJECT
+
+        at_400g = comparisons[400.0]
+        sync = at_400g[Strategy.SYNC_REPLICATE]
+        staging = at_400g[Strategy.STAGE_THROUGH_OBJECT]
+        assert round(sync.total_fraction * 100, 2) == 12.28
+        assert round(staging.total_fraction * 100, 2) == 12.28
+        assert cheapest_durable(
+            CheckpointPlan(Strategy.WRITE_LOCAL, int(4.2e12), 60.0, 400.0, 0.5), rhythm
+        ).strategy is Strategy.SYNC_REPLICATE
+
+        at_200g_async = comparisons[200.0][Strategy.ASYNC_REPLICATE]
+        assert round(at_200g_async.stop_fraction * 100, 2) == 10.45
+        assert round(at_200g_async.contention_fraction * 100, 2) == 6.48
 
     def test_a_wider_stitch_never_makes_a_crossing_strategy_worse(self):
         rhythm = reference_rhythm()

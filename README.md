@@ -74,12 +74,12 @@ turn-up, a hand patch. That is the honest scope.
 
 Reproduce: `make experiments`, or `python experiments/retune_disagreement.py`.
 
-### 2. The cheapest durable checkpoint strategy changes twice inside the range of real plants
+### 2. The cheapest remote-copy-capable strategy changes twice inside the range of real plants
 
 The stop tax — how long the job is halted — is visible in any training curve.
 The contention tax — replication traffic stealing bandwidth from the next
 collective — is invisible unless someone measures it. Counting both, the
-cheapest strategy that survives losing a hall is not fixed:
+cheapest modeled strategy capable of keeping a copy outside the hall is not fixed:
 
 ```
   stitch           write-local       async-replicate        sync-replicate  stage-through-object
@@ -93,12 +93,24 @@ cheapest strategy that survives losing a hall is not fixed:
 ```
 
 Percent of wall clock lost to checkpointing; `*` marks the cheapest strategy
-that survives losing the hall it wrote in. `write-local` is never marked — it is
-cheapest everywhere and durable nowhere.
+with remote-copy capability. `write-local` is never marked: local writes are
+cheapest at 100G, 200G and 400G and have no modeled copy outside their
+hall. Object staging wins overall at 800, 1600 and 3200G.
 
-At 400G the strategy with the **shortest checkpoint window** (async replicate,
-70 s) is not the cheapest (sync replicate). The difference is entirely in
-bandwidth stolen from collectives, which no training curve will show you.
+The legacy `survives_hall_loss` flag describes the strategy, not the presence
+of a completed checkpoint at a particular failure time. A remote copy must
+actually complete and remain available in a surviving failure domain before
+it can support recovery. The model does not track startup exposure, checkpoint
+age or recovery point objective (RPO), transfer backlog, coalescing, retention
+or remote acknowledgements. `cheapest_durable` ranks modeled costs among those
+remote-copy-capable strategies; it does not verify recoverability. See the
+[checkpoint model limits](docs/the-models.md#checkpoint--what-durability-costs).
+
+At 400G synchronous replication and object staging tie at 12.28% of wall time
+lost. Both stop the job for 84 s. The model selects synchronous replication to
+break the tie. Among strategies with remote-copy capability, asynchronous
+replication has the shortest stop (70 s), but contention raises its total loss
+to 13.69%.
 
 ### 3. A switch four-fifths empty can be unable to admit anything
 

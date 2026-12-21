@@ -172,12 +172,12 @@ class Tax:
         return self.stop_fraction + self.contention_fraction
 
     def explain(self) -> str:
-        durability = "survives hall loss" if self.survives_hall_loss else "lost with the hall"
+        durability = "remote-copy capable" if self.survives_hall_loss else "no remote-copy capability"
         return (
             f"{self.strategy.value}: stops the job {self.stop_fraction * 100:.2f}% of the "
             f"time and slows {self.contended_steps:.0f} steps per checkpoint for another "
             f"{self.contention_fraction * 100:.2f}%, total {self.total_fraction * 100:.2f}%; "
-            f"{durability}"
+            f"{durability}; completed copy availability and RPO are not modeled"
         )
 
 
@@ -242,13 +242,12 @@ def compare(plan: CheckpointPlan, rhythm: "JobRhythm") -> Dict[Strategy, Tax]:
 
 
 def cheapest_durable(plan: CheckpointPlan, rhythm: "JobRhythm") -> Tax:
-    """The cheapest strategy whose checkpoint survives losing the hall.
+    """The cheapest modeled strategy with remote-copy capability.
 
-    Separated from an unqualified "cheapest" on purpose. Writing locally is
-    almost always the cheapest thing to do and it is not a checkpoint strategy
-    for a job spread across halls --- it is a bet that the hall holding the
-    state is the one that will not fail. An operator may take that bet, but a
-    function called ``cheapest`` should not take it for them.
+    The public name is retained for compatibility. Writing locally is excluded
+    because it supplies no copy outside the hall. This ranks strategy costs;
+    it does not verify a completed copy, its availability at failure time or
+    RPO compliance. Those require independent completion and recovery evidence.
     """
     durable = [t for t in compare(plan, rhythm).values() if t.survives_hall_loss]
     return min(durable, key=lambda t: t.total_fraction)

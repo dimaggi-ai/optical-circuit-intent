@@ -19,7 +19,7 @@ and this is the order to call them in.
                         |
         4.  intent       compile the plan; a human or a controller runs it
                         |
-        5.  checkpoint   price durability against the width we actually got
+        5.  checkpoint   price remote-copy strategies at the width we got
                         |
         6.  ledger       whatever we refused or degraded becomes a line
 ```
@@ -125,11 +125,11 @@ Log `tp.unmapped` beside the plan. It lists what TAPI 2.1 cannot express — a
 reservation, a bandwidth floor at the photonic layer — and a controller that
 returned success has checked none of it.
 
-## 5. Price durability against the width you got
+## 5. Price remote-copy strategies against the width you got
 
-Not the width you asked for. The cheapest durable checkpoint strategy changes
-with circuit width, so a job that was admitted at 400G instead of 800G may want
-a different strategy than the one in its config.
+Not the width you asked for. The cheapest modeled remote-copy-capable strategy
+changes with circuit width, so a job admitted at 400G instead of 800G may have
+a different cost ranking from the one in its config.
 
 ```python
 plan = CheckpointPlan(current_strategy, state_bytes, local_GBps, actual_gbps, share)
@@ -137,6 +137,17 @@ best = cheapest_durable(plan, rhythm)
 if best.strategy is not current_strategy:
     # worth telling someone. The difference is usually invisible in the curve.
 ```
+
+`cheapest_durable` is the existing API name for that cost ranking. Its
+`survives_hall_loss` filter identifies strategy capability, not a completed,
+recoverable checkpoint. Before changing a strategy or attempting recovery,
+verify completed-copy acknowledgements, checkpoint age against the required
+RPO, retention and the actual surviving failure domain through your existing
+authorized process. Startup with no remote copy and transfer backlog or
+coalescing are not represented. A slow transfer does not by itself prove that
+an older durable copy is lost. The model neither verifies these conditions
+nor authorizes a live storage or recovery action; see the
+[checkpoint limits and synthetic example](the-models.md#checkpoint--what-durability-costs).
 
 ## 6. Everything you refused becomes a line
 
