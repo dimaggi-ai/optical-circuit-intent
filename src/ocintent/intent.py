@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field, replace
 from enum import Enum
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -63,6 +65,12 @@ _BOUNDARY_RANK = {
 }
 
 
+def _require_identifier(name: str, value: str) -> None:
+    if (not isinstance(value, str) or not value or value != value.strip()
+            or not value.isprintable()):
+        raise ValueError(f"{name} must be a nonempty printable string without outer whitespace")
+
+
 @dataclass(frozen=True)
 class Endpoint:
     """One end of a circuit: a hall and a port on that hall's switch."""
@@ -71,11 +79,18 @@ class Endpoint:
     port: str
 
     def __post_init__(self) -> None:
-        if not self.hall_id or not self.port:
-            raise ValueError("an endpoint needs both a hall and a port")
+        _require_identifier("hall_id", self.hall_id)
+        _require_identifier("port", self.port)
 
     def __str__(self) -> str:  # pragma: no cover - display only
         return f"{self.hall_id}:{self.port}"
+
+
+def _finite_number(value: object) -> bool:
+    try:
+        return type(value) in (int, float) and math.isfinite(value)
+    except OverflowError:  # An integer too large for floating-point checks.
+        return False
 
 
 @dataclass(frozen=True)
@@ -92,7 +107,7 @@ class Intent:
     #: Both ends, for REQUEST and FAILOVER_TO. Empty for RELEASE.
     endpoints: Tuple[Endpoint, ...] = ()
     #: How long the circuit is needed, in seconds. Required for REQUEST and
-    #: HOLD_UNTIL; meaningless for RELEASE.
+    #: HOLD_UNTIL and forbidden for RELEASE.
     hold_s: Optional[float] = None
     #: Minimum width the job can work with, in Gbit/s.
     min_bw_gbps: float = 0.0
@@ -104,12 +119,30 @@ class Intent:
     labels: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.circuit_id:
-            raise ValueError("every intent names a circuit")
-        if self.min_bw_gbps < 0:
-            raise ValueError("min_bw_gbps must be non-negative")
-        if self.hold_s is not None and self.hold_s <= 0:
-            raise ValueError("hold_s must be positive when given")
+        # Both direct construction and JSON must reach the same verb checks.
+        object.__setattr__(self, "verb", Verb(self.verb))
+        _require_identifier("circuit_id", self.circuit_id)
+        if not isinstance(self.job_id, str) or self.job_id:  # Omitted IDs round-trip as "".
+            _require_identifier("job_id", self.job_id)
+        if self.replaces is not None:
+            _require_identifier("replaces", self.replaces)
+            if self.verb is not Verb.FAILOVER_TO:
+                raise ValueError("only failover-to accepts replaces")
+            if self.replaces == self.circuit_id:
+                raise ValueError("replaces must differ from circuit_id")
+        if not isinstance(self.endpoints, (list, tuple)) or not all(
+            isinstance(endpoint, Endpoint) for endpoint in self.endpoints
+        ):
+            raise ValueError("endpoints must be a sequence of Endpoint objects")
+        object.__setattr__(self, "endpoints", tuple(self.endpoints))
+        if self.verb is Verb.RELEASE and self.hold_s is not None:
+            raise ValueError("release does not accept hold_s")
+        if not _finite_number(self.min_bw_gbps) or self.min_bw_gbps < 0:
+            raise ValueError("min_bw_gbps must be a finite non-negative number")
+        if self.hold_s is not None and (
+            not _finite_number(self.hold_s) or self.hold_s <= 0
+        ):
+            raise ValueError("hold_s must be positive and finite when given")
 
         if self.verb in (Verb.REQUEST, Verb.FAILOVER_TO):
             if len(self.endpoints) != 2:
@@ -167,10 +200,16 @@ class Intent:
         return d
 
     @classmethod
-    def from_dict(cls, d: Dict[str, Any]) -> "Intent":
+    def from_dict(cls, d: Mapping[str, Any]) -> "Intent":
+        if not isinstance(d, Mapping):
+            raise ValueError("intent must be an object")
         d = dict(d)
-        d["verb"] = Verb(d["verb"])
-        d["endpoints"] = tuple(Endpoint(e["hall_id"], e["port"]) for e in d.get("endpoints", []))
+        endpoints = d.get("endpoints", ())
+        if not isinstance(endpoints, (list, tuple)) or not all(
+            isinstance(e, Mapping) and "hall_id" in e and "port" in e for e in endpoints
+        ):
+            raise ValueError("endpoints must be an array of objects with hall_id and port")
+        d["endpoints"] = tuple(Endpoint(e["hall_id"], e["port"]) for e in endpoints)
         unknown = set(d) - set(cls.__dataclass_fields__)
         if unknown:
             raise ValueError(f"unknown intent fields: {sorted(unknown)}")
