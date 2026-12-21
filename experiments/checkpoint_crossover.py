@@ -62,9 +62,10 @@ def main() -> int:
         print(f"  between {int(lo)}G and {int(hi)}G: "
               f"{picks[lo].value} -> {picks[hi].value}")
     print()
-    print("At 200G the remote-copy-capable winner is async replication, whose cost is entirely")
-    print("invisible in a training curve: the job stops for exactly as long as a")
-    print("local write, and pays the difference in stolen collective bandwidth.")
+    print("At 200G async has the lowest modeled cost among remote-copy strategies.")
+    print("Stops cost 10.45% of wall time and contention adds 6.48 percentage points")
+    print("for 16.93% total.")
+    print("At 400G sync and object staging tie and the marker picks sync.")
 
     ok = len(set(picks.values())) >= 3
     print()

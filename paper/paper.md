@@ -23,14 +23,13 @@ boundary is quiet, and the cheap option's wait grows 144× — from 300 s to
 network operation. The finding is scoped honestly: a MEMS optical circuit
 switch reconfigures below the bottom of every band measured here, so this
 is a slow-reconfiguration result — ROADM provisioning, a metro turn-up, a
-hand patch — not an intra-campus OCS result. **(2)** The cheapest remote-copy-capable
-checkpoint strategy changes twice inside the range of real plants: async
-replication wins at 100–200G, synchronous at 400G, staging through an
-object store from 800G up; writing locally is cheapest everywhere and
-has no remote-copy capability. These are strategy capabilities, not evidence
-of a completed recoverable copy or RPO compliance. At 400G the strategy with the shortest checkpoint window
-is *not* the cheapest — the difference is bandwidth stolen from the next
-collective, which no training curve will show. **(3)** Optical ports
+hand patch — not an intra-campus OCS result. **(2)** Among strategies with
+remote-copy capability, asynchronous replication costs least at 100G and 200G.
+At 400G synchronous replication and object staging tie at 12.28% of wall time
+lost. The model selects synchronous replication. Object staging wins at 800G,
+1600G and 3200G. Local writes cost least overall through 400G in this sample
+but provide no remote copy. These rankings establish neither the availability
+of a completed copy nor compliance with a recovery point objective. **(3)** Optical ports
 belong to trunks, and free ports on the wrong trunk are stranded: over 400
 randomly generated switches, the median switch has 83% of its free ports
 stranded and 36% have every free port stranded — a switch four-fifths

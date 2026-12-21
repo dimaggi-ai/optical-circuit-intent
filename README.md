@@ -93,8 +93,9 @@ cheapest modeled strategy capable of keeping a copy outside the hall is not fixe
 ```
 
 Percent of wall clock lost to checkpointing; `*` marks the cheapest strategy
-with remote-copy capability. `write-local` is never marked: it is cheapest in
-this table but has no modeled copy outside its hall.
+with remote-copy capability. `write-local` is never marked: local writes are
+cheapest at 100G, 200G and 400G and have no modeled copy outside their
+hall. Object staging wins overall at 800, 1600 and 3200G.
 
 The legacy `survives_hall_loss` flag describes the strategy, not the presence
 of a completed checkpoint at a particular failure time. A remote copy must
@@ -105,9 +106,11 @@ or remote acknowledgements. `cheapest_durable` ranks modeled costs among those
 remote-copy-capable strategies; it does not verify recoverability. See the
 [checkpoint model limits](docs/the-models.md#checkpoint--what-durability-costs).
 
-At 400G the strategy with the **shortest checkpoint window** (async replicate,
-70 s) is not the cheapest (sync replicate). The difference is entirely in
-bandwidth stolen from collectives, which no training curve will show you.
+At 400G synchronous replication and object staging tie at 12.28% of wall time
+lost. Both stop the job for 84 s. The model selects synchronous replication to
+break the tie. Among strategies with remote-copy capability, asynchronous
+replication has the shortest stop (70 s), but contention raises its total loss
+to 13.69%.
 
 ### 3. A switch four-fifths empty can be unable to admit anything
 

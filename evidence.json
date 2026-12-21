@@ -197,7 +197,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "2bbf64b75cd20f843a9720ee7ea55aac38c93e8cf94faf96532846f9b4f7c945"
+      "sha256": "b0933f03ae4197b07c3ee211eaa8115fb6ef321e91e2334d7c531c5135b2e3e8"
     },
     {
       "path": "src/ocintent/legality.py",

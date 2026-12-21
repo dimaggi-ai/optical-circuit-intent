@@ -505,6 +505,39 @@ class TestCheckpoint:
         }
         assert len(set(picks.values())) >= 2
 
+    def test_checkpoint_rankings_and_taxes_match_the_documented_widths(self):
+        rhythm = JobRhythm(16_384, 2.4, 0.31, 250, 120.0, False, 4_000, 45.0)
+        comparisons = {
+            width: compare_strategies(
+                CheckpointPlan(Strategy.WRITE_LOCAL, int(4.2e12), 60.0, width, 0.5),
+                rhythm,
+            )
+            for width in (100.0, 200.0, 400.0, 800.0, 1600.0, 3200.0)
+        }
+        for width in (100.0, 200.0, 400.0):
+            cheapest = min(
+                comparisons[width], key=lambda s: comparisons[width][s].total_fraction
+            )
+            assert cheapest is Strategy.WRITE_LOCAL
+        for width in (800.0, 1600.0, 3200.0):
+            cheapest = min(
+                comparisons[width], key=lambda s: comparisons[width][s].total_fraction
+            )
+            assert cheapest is Strategy.STAGE_THROUGH_OBJECT
+
+        at_400g = comparisons[400.0]
+        sync = at_400g[Strategy.SYNC_REPLICATE]
+        staging = at_400g[Strategy.STAGE_THROUGH_OBJECT]
+        assert round(sync.total_fraction * 100, 2) == 12.28
+        assert round(staging.total_fraction * 100, 2) == 12.28
+        assert cheapest_durable(
+            CheckpointPlan(Strategy.WRITE_LOCAL, int(4.2e12), 60.0, 400.0, 0.5), rhythm
+        ).strategy is Strategy.SYNC_REPLICATE
+
+        at_200g_async = comparisons[200.0][Strategy.ASYNC_REPLICATE]
+        assert round(at_200g_async.stop_fraction * 100, 2) == 10.45
+        assert round(at_200g_async.contention_fraction * 100, 2) == 6.48
+
     def test_a_wider_stitch_never_makes_a_crossing_strategy_worse(self):
         rhythm = reference_rhythm()
         for strategy in (Strategy.ASYNC_REPLICATE, Strategy.SYNC_REPLICATE):
