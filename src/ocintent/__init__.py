@@ -37,7 +37,17 @@ exports them as :func:`compare_circuit` and :func:`compare_strategies`.
 
 from __future__ import annotations
 
-from . import adapters, checkpoint, drift, hedge, intent, ledger, legality, radix
+from . import (
+    adapters,
+    checkpoint,
+    drift,
+    failover_economics,
+    hedge,
+    intent,
+    ledger,
+    legality,
+    radix,
+)
 from .checkpoint import (
     CheckpointPlan,
     StallCause,
@@ -65,6 +75,17 @@ from .drift import (
     q_from_ber,
     q_from_margin_db,
     thermal_rtt_swing_us,
+)
+from .failover_economics import (
+    DatedAssumption,
+    FailoverComparisonReport,
+    FailoverEconomicsReport,
+    FailoverScenario,
+    OcsSwitchProfile,
+    OpticalFabricCluster,
+    UpstreamFabricQualification,
+    compare_failover_architectures,
+    evaluate_failover_economics,
 )
 from .hedge import HEDGE_COMMIT, HedgeDataError, RunSummary, WavelengthTimeline
 from .drift import compare as compare_circuit
@@ -97,7 +118,13 @@ __version__ = "1.2.0"
 __all__ = [
     "__version__",
     # modules
-    "adapters", "checkpoint", "drift", "hedge", "intent", "ledger", "legality", "radix",
+    "adapters", "checkpoint", "drift", "failover_economics", "hedge", "intent",
+    "ledger", "legality", "radix",
+    # failover_economics
+    "DatedAssumption", "UpstreamFabricQualification", "OpticalFabricCluster",
+    "OcsSwitchProfile", "FailoverScenario", "FailoverEconomicsReport",
+    "FailoverComparisonReport", "evaluate_failover_economics",
+    "compare_failover_architectures",
     # intent
     "Boundary", "Endpoint", "Intent", "Operation", "Plan", "Verb", "compile_intent",
     # legality
