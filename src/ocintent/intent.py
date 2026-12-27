@@ -155,7 +155,7 @@ class Intent:
             "min_bw_gbps": self.min_bw_gbps,
             "replaces": self.replaces,
         }
-        return json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        return json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
     def digest(self) -> str:
         return hashlib.sha256(self.canonical().encode()).hexdigest()

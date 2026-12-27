@@ -249,7 +249,7 @@ class Ledger:
                 "closed_at_s": e.closed_at_s,
             }
             rows.append(row)
-        return json.dumps({"entries": rows}, indent=2, sort_keys=True)
+        return json.dumps({"entries": rows}, indent=2, sort_keys=True, allow_nan=False)
 
     @classmethod
     def from_json(cls, text: str) -> "Ledger":
