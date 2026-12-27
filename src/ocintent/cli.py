@@ -119,7 +119,7 @@ def cmd_compile(args: argparse.Namespace) -> int:
                 "notes": list(plan.notes),
             },
             indent=2,
-        ))
+         allow_nan=False))
         return OK
     print(f"intent  {intent.verb.value} {intent.circuit_id}  digest {intent.digest()[:16]}")
     if plan.boundary:
@@ -328,7 +328,7 @@ def cmd_hedge(args: argparse.Namespace) -> int:
         print(f"cannot read the HEDGE data: {exc}", file=sys.stderr)
         return UNREADABLE
     if args.json:
-        print(json.dumps(_hedge_json(summaries), indent=2, sort_keys=True))
+        print(json.dumps(_hedge_json(summaries), indent=2, sort_keys=True, allow_nan=False))
     else:
         print(hedge.report(summaries))
     return OK
@@ -377,14 +377,14 @@ def cmd_tapi(args: argparse.Namespace) -> int:
         print(f"cannot read the inputs: {exc}", file=sys.stderr)
         return UNREADABLE
     if args.json:
-        print(json.dumps(plan.to_dict(), indent=2, sort_keys=True))
+        print(json.dumps(plan.to_dict(), indent=2, sort_keys=True, allow_nan=False))
     else:
         print(plan.render())
         for c in plan.calls:
             if c.body is not None:
                 print()
                 print(f"# body of {c.method} {c.path}")
-                print(json.dumps(c.body, indent=2))
+                print(json.dumps(c.body, indent=2, allow_nan=False))
     return REFUSED if plan.refused else OK
 
 
@@ -447,9 +447,9 @@ def cmd_example(args: argparse.Namespace) -> int:
             print(f"no example named {args.which!r}; have "
                   + ", ".join(sorted(examples)), file=sys.stderr)
             return UNREADABLE
-        print(json.dumps(examples[args.which], indent=2, sort_keys=True))
+        print(json.dumps(examples[args.which], indent=2, sort_keys=True, allow_nan=False))
     else:
-        print(json.dumps(examples, indent=2, sort_keys=True))
+        print(json.dumps(examples, indent=2, sort_keys=True, allow_nan=False))
     return OK
 
 
